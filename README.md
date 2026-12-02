@@ -1,10 +1,11 @@
-# Amira Laundry (online · Supabase)
+# Amira Laundry
 
 Aplikasi kasir laundry "Amira Laundry" — Siap bikin hidupta' lebih tenang.
-Data tersimpan di Supabase dan tersinkron ke semua HP/tablet.
+Data tersimpan di Supabase dan sama di semua HP/tablet/laptop.
 
 - `index.html` — aplikasi kasir (owner & kasir)
-- `nota.html` — nota elektronik online untuk pelanggan (link pendek dari WA)
-- `manifest.json`, `sw.js`, `icons/` — agar bisa dipasang di layar utama HP/tablet
+- `config.js` — alamat & kunci publik project Supabase (WAJIB diisi)
+- `nota.html` — nota elektronik online untuk pelanggan
+- `manifest.json`, `sw.js`, `icons/` — agar bisa dipasang seperti aplikasi
 
 Database: jalankan `setup.sql` di Supabase → SQL Editor (sekali saja).
