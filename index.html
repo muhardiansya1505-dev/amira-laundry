@@ -148,6 +148,7 @@ tfoot td{border-top:2px solid var(--line)}
 .kelip{font-size:13px}
 .who .lite{background:#ffffff;color:#1d1a16;border:1px solid #0002}
 input:disabled{opacity:.6}
+.wabanner{display:flex;gap:12px;align-items:center;background:#16a34a;color:#fff;border-radius:14px;padding:12px 16px;margin:0 0 16px;box-shadow:0 4px 14px #16a34a33}.wabanner>span{width:30px;height:30px;border-radius:50%;background:#fff;color:#16a34a;display:grid;place-items:center;font-weight:900;flex:none}.wabanner div div{font-size:13px;opacity:.9}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d1a16;color:#fff;padding:10px 18px;border-radius:12px;font-weight:600;display:none;z-index:30}
 .empty{padding:30px;text-align:center;color:var(--mut);border:2px dashed var(--line);border-radius:16px}
 @media(max-width:600px){.svc{grid-template-columns:repeat(2,minmax(0,1fr))}.s{min-height:84px}.s .p{font-size:18px}header{position:static}.brand{font-size:24px}.top img{width:46px;height:46px}.total{font-size:22px}.bar{grid-template-columns:minmax(0,1fr) auto}.bar i{grid-column:1/-1;grid-row:2}}
@@ -1471,11 +1472,11 @@ const SB_OK=/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SB_URL)&&SB_KEY.length>
 const SB=SB_OK&&window.supabase?window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"amira-auth"}}):null;
 const LK="amira-laundry-online-v1",COLS=["orders","custs","exps"];
 const SNAP={orders:{},custs:{},exps:{},settings:{},meta:{}};
-function mergeSet(x){const keep={choices:S.set.choices,prn:S.set.prn};x={...(x||{})};delete x.users;S.set={...DEF,...x,harga:{...DEF.harga,...(x.harga||{})},...keep}}
+function mergeSet(x){const keep={choices:S.set.choices,prn:S.set.prn};x={...(x||{})};delete x.users;if(x.wa)x.wa={...x.wa,token:""};S.set={...DEF,...x,harga:{...DEF.harga,...(x.harga||{})},...keep}}
 function applyDoc(col,id,data){
   if(COLS.includes(col)){const A=S[col],i=A.findIndex(x=>x.id===id);if(data==null){if(i>=0)A.splice(i,1)}else if(i<0)A.push(data);else A[i]=data}
   else if(col==="settings"&&id==="main"){if(data)mergeSet(data)}
-  else if(col==="meta"){if(id==="choices")S.set={...S.set,choices:data?.choices||{}};if(id==="printer")S.set={...S.set,prn:data||{}}}
+  else if(col==="meta"){if(id==="choices"){const old=S.set.choices||{},nw=data?.choices||{};S.set={...S.set,choices:nw,polls:data?.polls||{}};if(S.loaded)waChoiceNotice(old,nw)}if(id==="printer")S.set={...S.set,prn:data||{}}}
   if(SNAP[col]){if(data==null)delete SNAP[col][id];else SNAP[col][id]=JSON.stringify(data)}}
 function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LK)||"{}");S.orders=d.orders||[];S.custs=d.custs||[];S.exps=d.exps||[];S.set={...DEF,...(d.set||{}),harga:{...DEF.harga,...(d.set?.harga||{})}}}catch(e){}}
 function cacheLocal(){try{localStorage.setItem(LK,JSON.stringify({orders:S.orders,set:S.set,custs:S.custs,exps:S.exps}))}catch(e){}}
@@ -1483,7 +1484,7 @@ let SYNC_T=0,SYNCING=false,SYNC_AGAIN=false;
 function saveLocal(){cacheLocal();clearTimeout(SYNC_T);SYNC_T=setTimeout(syncNow,250)}
 function setDocs(){const out=[];COLS.forEach(c=>S[c].forEach(x=>{if(x&&x.id)out.push([c,x.id,x])}));
   if(isOwner()){const sm={...S.set};delete sm.choices;delete sm.prn;delete sm.users;out.push(["settings","main",sm])}
-  out.push(["meta","choices",{choices:S.set.choices||{}}],["meta","printer",S.set.prn||{}]);return out}
+  out.push(["meta","choices",{choices:S.set.choices||{},polls:S.set.polls||{}}],["meta","printer",S.set.prn||{}]);return out}
 async function syncNow(){
   if(!SB||!S.loaded||!me())return;if(SYNCING){SYNC_AGAIN=true;return}SYNCING=true;
   try{const ups=[];for(const[c,id,data]of setDocs()){const j=JSON.stringify(data);if(SNAP[c][id]!==j)ups.push({col:c,id:String(id),data,j})}
@@ -1534,7 +1535,7 @@ const tTxt=t=>`gratis 1x ${svcName(t.svc)} ${fmtN(t.kg)} ${svcU(t.svc)}`;
 const rewardTxt=()=>tiers().map(t=>`stempel ke-${t.at} = ${tTxt(t)}`).join(", ");
 const rewardVal=()=>tVal(tiers()[0]);
 const storeWa=()=>hp62(S.set.waToko||S.set.owner||"");
-function choiceBlock(nama,hp){const TS=tiers();if(TS.length<2)return"";const st=storeWa(),num=String(hp||"");
+function choiceBlock(nama,hp){const TS=tiers();if(TS.length<2)return"";if(wa().mode==="fonnte")return `\n\n*Pilih hadiah Kakak ${POLL_MARK}* 👇`;const st=storeWa(),num=String(hp||"");
   const msg=t=>`PILIH HADIAH STEMPEL KE-${t.at}\nNama: ${nama}\nNo: ${num}`;
   return `\n\n*Pilih hadiah kakak* (ketuk salah satu, lalu tekan Kirim):\n`+TS.map((t,i)=>`${i?"2.":"1."} Stempel ke-${t.at} — ${tTxt(t)}${st.length>8?`:\nhttps://api.whatsapp.com/send?phone=${st}&text=${encodeURIComponent(msg(t))}`:""}`).join("\n")+(st.length>8?"":`\nBalas pesan ini dengan *PILIH ${TS[0].at}* atau *PILIH ${TS[TS.length-1].at}*`)}
 function stampText(nama,now,hit,hp){const N=cardN(),TS=tiers();
@@ -1564,15 +1565,19 @@ function promoPot(p,items){const m=items.filter(i=>inScope(p,i.k)),base=m.reduce
 /* ---------- whatsapp ---------- */
 const wa=()=>({...DEF.wa,...(S.set.wa||{})});
 function setWa(ch){S.set={...S.set,wa:{...wa(),...ch}};putSet()}
+const POLL_MARK="lewat polling di bawah ini";
+const pollChoices=()=>tiers().length>1?tiers().map(t=>`Stempel ke ${t.at} (${tTxt(t)})`.replace(/,/g," ")):[];
+async function srvSend(to,text,image){const w=wa();if(w.mode!=="fonnte"||!SB)return null;
+  const body={target:to,message:waClean(text)};if(image)body.image=image;
+  if(String(text).includes(POLL_MARK)&&pollChoices().length>1){body.choices=pollChoices();body.pollQuestion="Stempel keberapa yang Kakak mau?"}
+  try{const {data,error}=await SB.functions.invoke("wa-kirim",{body});
+    if(error)throw error;if(data?.ok){if(body.choices&&data.poll&&data.poll.ok)markPoll(to);toast(image&&data.image===false&&data.imageNote?"WA terkirim (tanpa gambar): "+data.imageNote:body.choices?"Nota + polling hadiah terkirim otomatis ✓":"WA terkirim otomatis ✓",7000);return true}
+    toast("WA otomatis gagal: "+(data?.reason||"tidak diketahui")+" — membuka WhatsApp",8000)}
+  catch(e){toast("Server WA belum siap ("+(e.message||e)+") — membuka WhatsApp",8000)}
+  return false}
 async function waSend(hp,text){
   const to=hp62(hp),w=wa();if(to.length<9){toast("Nomor WA pelanggan belum diisi");return false}
-  if(w.mode==="fonnte"&&w.token){
-    try{const fd=new FormData();fd.append("target",to);fd.append("message",waClean(text));fd.append("countryCode","62");
-      const r=await fetch("https://api.fonnte.com/send",{method:"POST",headers:{Authorization:w.token},body:fd});const j=await r.json().catch(()=>({}));
-      if(j.status){toast("WA terkirim otomatis ✓");return true}
-      toast("Gateway WA: "+(j.reason||"gagal")+" — membuka WhatsApp");
-    }catch(e){toast("Gateway WA tidak terjangkau — membuka WhatsApp")}
-  }
+  if(w.mode==="fonnte"&&await srvSend(to,text))return true;
   window.open(waLink(to,text),"_blank");return true;
 }
 /* ---------- kasir ---------- */
@@ -1796,9 +1801,10 @@ function stempel(){
   const m=new Map();allCusts().forEach(o=>{const h=hp62(o.hp)||"tanpa-hp:"+o.nama;if(!m.has(h))m.set(h,{nama:o.nama,hp:o.hp});});
   const L=[...m.values()].map(x=>({...x,...cust(x.hp)})).sort((a,b)=>b.now-a.now);
   const s=S.set,multi=tiers().length>1;
-  return `<h2>Kartu stempel pelanggan</h2>
+  const wn=S.waNew&&Date.now()-S.waNew.ts<36e5?`<div class="wabanner"><span>✓</span><div><b>${esc(S.waNew.nm)} memilih hadiah stempel ke-${S.waNew.at}</b><div>via polling WhatsApp · ${new Date(S.waNew.ts).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})} · tercatat otomatis</div></div></div>`:"";
+  return `<h2>Kartu stempel pelanggan</h2>${wn}
   ${multi?`<div class="card inbox" style="margin-bottom:18px"><h3 style="margin-top:0">Pilihan hadiah dari WhatsApp</h3>
-  <p class="mut" style="margin-top:0">Pelanggan memilih hadiah dengan mengetuk link di pesan kartu stempel, lalu pesannya masuk ke WA toko. Salin pesan balasan itu dan tempel di sini — pilihan langsung tercatat di aplikasi.</p>
+  <p class="mut" style="margin-top:0">${wa().mode==="fonnte"?"Mode Fonnte aktif: jawaban polling pelanggan tercatat otomatis. Kotak ini hanya cadangan bila pelanggan membalas dengan teks.":""} Pelanggan memilih hadiah dengan mengetuk link di pesan kartu stempel, lalu pesannya masuk ke WA toko. Salin pesan balasan itu dan tempel di sini — pilihan langsung tercatat di aplikasi.</p>
   <textarea id="waIn" rows="3" placeholder="Tempel balasan pelanggan, mis.: PILIH HADIAH STEMPEL KE-5 / Nama: Bu Rina / No: 0812…"></textarea><div id="waRes"></div></div>`:""}
   ${isOwner()?`  <div class="card" style="margin-bottom:18px"><h3 style="margin-top:0">Pengaturan stempel</h3>
   <div class="plbl" style="margin-top:0">Jenis kartu stempel</div>
@@ -1815,7 +1821,7 @@ function stempel(){
   <div class="mact" style="max-width:420px"><button class="btn o" id="saveStamp">Simpan pengaturan stempel</button></div>
   <p class="mut" style="margin-bottom:0">Saat ini: ${s.stampKel!==false&&+s.minKg>0?`setiap kelipatan ${fmtN(s.minKg)} kg dapat 1 stempel (mis. ${fmtN(s.minKg*2.5)} kg = 2 stempel; cuci karpet minimal 1 stempel)`:`setiap transaksi minimal ${fmtN(s.minKg)} kg (atau cuci karpet) dapat 1 stempel`}. Kartu berisi <b>${cardN()} stempel</b>: ${tiers().map(t=>`<b>stempel ke-${t.at} = ${esc(tTxt(t))}</b> (senilai ${rp(tVal(t))})`).join(", ")}. ${tiers().length>1?"Pelanggan hanya bisa memilih <b>satu</b> hadiah — ":""}hadiah ditawarkan otomatis di kasir saat nomor WA diisi, dan setelah ditukar kartu kembali ke 0.</p></div>`:`<p class="mut">Kartu berisi ${cardN()} stempel: ${tiers().map(t=>"stempel ke-"+t.at+" = "+esc(tTxt(t))).join(", ")}. Pengaturan stempel hanya bisa diubah owner.</p>`}
   ${L.length?`<div class="svc" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">${L.map(c=>`<div class="card"><b>${esc(c.nama)}</b> <span class="mut">${esc(c.hp)}</span><div class="mut">${c.os.length} transaksi · hadiah dipakai ${c.used}×</div><div class="stamps" style="margin:10px 0">${dots(c.now)}</div>${c.avail.length?`<span class="pill o" style="display:inline-block;margin:2px 0">Bisa ditukar: ${c.avail.map(x=>esc(tTxt(x.t))).join(" atau ")}</span>`:`<span class="mut">${((tiers().find(t=>t.at>c.now%cardN())||tiers()[0]).at-(c.now%cardN()))} stempel lagi ke hadiah berikutnya</span>`}
-  ${multi&&c.hp?`<div class="mut" style="margin-top:6px">Pilihan hadiah: ${c.choice?`<b style="color:var(--ok)">stempel ke-${c.choice.at}</b>${c.choice.via==="wa"?" (via WA)":""}`:"belum memilih"}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${tiers().map(t=>`<button class="chip" data-pick="${esc(c.hp)}" data-at="${t.at}" aria-pressed="${!!c.choice&&+c.choice.at===t.at}">Pilih ${t.at}</button>`).join("")}${c.choice?`<button class="chip" data-unpick="${esc(c.hp)}">Batal</button>`:""}</div>`:""}
+  ${multi&&c.hp?`<div class="mut" style="margin-top:6px">Pilihan hadiah: ${c.choice?`<b style="color:var(--ok)">stempel ke-${c.choice.at}</b>${c.choice.via==="wa"?" (via WA)":""}`:(S.set.polls||{})[hp62(c.hp)]?`<span style="color:var(--o)">polling sudah dikirim · menunggu jawaban</span>`:"belum memilih"}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${tiers().map(t=>`<button class="chip" data-pick="${esc(c.hp)}" data-at="${t.at}" aria-pressed="${!!c.choice&&+c.choice.at===t.at}">Pilih ${t.at}</button>`).join("")}${c.choice?`<button class="chip" data-unpick="${esc(c.hp)}">Batal</button>`:""}</div>`:""}
   ${c.hp?`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn g sm" data-card="${esc(c.hp)}" data-nm="${esc(c.nama)}">Lihat kartu</button><button class="btn wa sm" data-wastamp="${esc(c.hp)}" data-nm="${esc(c.nama)}">Kirim kartu ke WA</button></div>`:""}</div>`).join("")}</div>`:`<div class="empty">Belum ada pelanggan.</div>`}`;
 }
 /* ---------- promo tab ---------- */
@@ -1877,9 +1883,9 @@ function atur(){const s=S.set;
   <p class="mut">Pengaturan stempel ada di menu <b>Kartu Stempel</b>, promo di menu <b>Promo</b>.</p></div>
   ${plEditor()}</div>
   <div class="card" style="margin-top:20px"><h3 style="margin-top:0">WhatsApp otomatis</h3>
-  <div class="opts">${[["open","Buka WhatsApp otomatis","Gratis. Setelah nota disimpan, WhatsApp terbuka dengan pesan siap kirim — tinggal tekan Kirim"],["fonnte","Kirim otomatis penuh","Pesan langsung terkirim tanpa disentuh, lewat layanan gateway WA Fonnte (perlu akun & token)"]].map(([v,t,d])=>`<button class="opt" data-wm="${v}" aria-pressed="${wa().mode===v}"><b>${t}</b><span>${d}</span></button>`).join("")}</div>
-  ${wa().mode==="fonnte"?`<label for="w_token">Token Fonnte</label><input id="w_token" type="password" autocomplete="off" value="${esc(wa().token)}" placeholder="Salin dari dashboard fonnte.com → Device → Token">
-  <p class="mut" style="margin:6px 0 0">Token hanya disimpan di browser perangkat ini. Jangan bagikan file cadangan ke orang lain karena berisi token.</p>`:""}
+  <div class="opts">${[["open","Buka WhatsApp otomatis","Gratis. Setelah nota disimpan, WhatsApp terbuka dengan pesan siap kirim — tinggal tekan Kirim"],["fonnte","Kirim otomatis penuh (Fonnte)","Nota, gambar kartu stempel, dan polling pilihan hadiah terkirim otomatis. Jawaban pelanggan langsung tercatat di semua perangkat"]].map(([v,t,d])=>`<button class="opt" data-wm="${v}" aria-pressed="${wa().mode===v}"><b>${t}</b><span>${d}</span></button>`).join("")}</div>
+  ${wa().mode==="fonnte"?`<div class="pinfo" style="margin-top:10px"><b>Mode otomatis penuh aktif.</b> Token Fonnte disimpan aman di Supabase (Edge Functions → Secrets), tidak di aplikasi. Jika server WA belum disiapkan, aplikasi otomatis kembali membuka WhatsApp seperti biasa.</div>
+  <div class="mact" style="max-width:420px"><button class="btn wa sm" id="waSrvTest">Tes kirim WA ke nomor toko</button></div>`:""}
   <label for="w_base">Link nota online (alamat halaman nota.html Anda)</label><input id="w_base" value="${esc(wa().notaBase||"")}" placeholder="mis. https://amira-laundry.netlify.app/nota.html" inputmode="url" autocapitalize="none">
   <p class="mut" style="margin:6px 0 0;font-size:13px">Jika diisi, setiap nota WA diberi link "Lihat nota online". Unggah file <b>nota.html</b> ke hosting gratis (mis. Netlify Drop / GitHub Pages), lalu tempel alamatnya di sini. Kosongkan untuk mematikan.</p>
   <div class="mact" style="max-width:420px"><button class="btn g sm" id="wbTest">Buka contoh nota online</button></div>
@@ -2002,11 +2008,7 @@ const isMobile=()=>/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 async function waSendCard(hp,nama,caption){
   const to=hp62(hp),w=wa();if(to.length<9){toast("Nomor WA pelanggan belum diisi");return false}
   const cv=await stampCard(nama,hp),blob=await new Promise(r=>cv.toBlob(r,"image/png")),fn="kartu-stempel-"+nama.replace(/\W+/g,"-")+".png",file=new File([blob],fn,{type:"image/png"});
-  if(w.mode==="fonnte"&&w.token){
-    try{const fd=new FormData();fd.append("target",to);fd.append("message",waClean(caption));fd.append("file",file);fd.append("countryCode","62");
-      const r=await fetch("https://api.fonnte.com/send",{method:"POST",headers:{Authorization:w.token},body:fd});const j=await r.json().catch(()=>({}));
-      if(j.status){toast("Nota + kartu stempel terkirim otomatis ✓");return true}toast("Gateway WA: "+(j.reason||"gagal")+" — membuka WhatsApp")}catch(e){toast("Gateway WA tidak terjangkau — membuka WhatsApp")}
-  }
+  if(w.mode==="fonnte"&&await srvSend(to,caption,cv.toDataURL("image/png")))return true;
   if(isMobile()&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],text:waClean(caption)});return true}catch(e){if(e.name==="AbortError")return false}}
   let ok=false;try{await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]);ok=true}catch(e){}
   window.open(waLink(to,caption||""),"_blank");
@@ -2014,6 +2016,9 @@ async function waSendCard(hp,nama,caption){
   else{dlFile(fn,blob);toast("Gambar kartu terunduh — lampirkan di chat WhatsApp yang terbuka",7000)}
   return true;
 }
+function waChoiceNotice(old,nw){for(const[h,c]of Object.entries(nw||{})){const o=old[h];if(c&&c.via==="wa"&&(!o||o.ts!==c.ts)&&Date.now()-(+c.ts||0)<6e5){
+    const nm=nameOf(h)||("+"+h);S.waNew={nm,at:c.at,ts:c.ts};toast(`${nm} memilih hadiah stempel ke-${c.at} lewat WhatsApp ✓`,8000);if(S.tab==="stempel")render()}}}
+function markPoll(hp){const h=hp62(hp);if(h.length<9)return;S.set={...S.set,polls:{...(S.set.polls||{}),[h]:Date.now()}};putSet()}
 function setChoice(hp,at,via){const h=hp62(hp);if(h.length<9)return;const C={...(S.set.choices||{})};if(at==null)delete C[h];else C[h]={at:+at,ts:Date.now(),via};S.set={...S.set,choices:C};putSet()}
 function parseReply(t){const m=String(t).match(/PILIH\D{0,30}?(\d{1,2})\b/i),p=String(t).replace(/[\s.-]/g,"").match(/(?:\+?62|0)8\d{7,13}/);return{at:m?+m[1]:null,hp:p?p[0]:null}}
 function nameOf(hp){const h=hp62(hp),o=S.orders.slice().reverse().find(x=>hp62(x.hp)===h);return o?o.nama:null}
@@ -2442,6 +2447,8 @@ document.addEventListener("click",async e=>{
   else if(d.lunas){const o=S.orders.find(x=>x.id===d.lunas);if(o){await putOrder({...o,bayar:"lunas"});if($("#ov").classList.contains("show"))openNota(o.id);toast("Distempel LUNAS")}}
   else if(d.next){const o=S.orders.find(x=>x.id===d.next);if(o){const n={...o,status:o.status+1};await putOrder(n);if(n.status===2&&n.hp&&wa().autoReady)waSend(n.hp,waText(n,n.dlv?"antar":"siap"))}}
   else if(d.wanota){const o=S.orders.find(x=>x.id===d.wanota);if(o){if(wa().card)waSendCard(o.hp,o.nama,waText(o));else waSend(o.hp,waText(o))}}
+  else if(t.id==="waSrvTest"){const no=hp62(S.set.waToko||S.set.owner||"");if(no.length<9)return toast("Isi dulu No. WhatsApp toko di Pengaturan");
+    toast("Mengirim tes…");if(await srvSend(no,"Tes WhatsApp otomatis dari aplikasi "+S.set.nama+" berhasil ✅"))toast("Tes berhasil — cek WhatsApp toko",6000)}
   else if(d.card){showCard(d.card,d.nm)}
   else if(t.id==="cardDl"&&CARD){dlFile("kartu-stempel-"+CARD.nama.replace(/\W+/g,"-")+".png",CARD.blob)}
   else if(t.id==="cardWa"&&CARD){const cu=cust(CARD.hp);waSendCard(CARD.hp,CARD.nama,cu.avail.length?stampText(CARD.nama,cu.now,cu.avail[cu.avail.length-1].t,CARD.hp):stampText(CARD.nama,cu.now,null,CARD.hp))}

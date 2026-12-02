@@ -1,5 +1,5 @@
 // Amira Laundry: simpan file aplikasi agar cepat terbuka & tetap tampil saat sinyal putus
-const CACHE="amira-online-v7";
+const CACHE="amira-online-v8";
 const FILES=["./","index.html","nota.html","manifest.json","config.js","icons/icon-192.png","icons/icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))));self.clients.claim()});
